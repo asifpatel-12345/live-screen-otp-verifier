@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Screen OTP + Timer + Sound</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: #090b0d;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* Top-Right Screen OTP Banner */
+        .screen-otp-banner {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(20, 24, 29, 0.94);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            backdrop-filter: blur(12px);
+            border-radius: 18px;
+            padding: 14px 18px;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.7), 0 0 22px rgba(245, 158, 11, 0.14);
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            z-index: 100;
+            animation: slideDown 0.4s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .otp-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #9ca3af;
+        }
+
+        .otp-code-display {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 5px;
+            color: #fbbf24;
+            margin-top: 2px;
+        }
+
+        .timer-pill {
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fbbf24;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            min-width: 56px;
+            text-align: center;
+            transition: all 0.25s ease;
+        }
+
+        .timer-pill.danger {
+            background: rgba(239, 68, 68, 0.18);
+            border-color: rgba(239, 68, 68, 0.45);
+            color: #f87171;
+            animation: pulse 0.8s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+
+        .mini-btn {
+            background: #1d2228;
+            color: #f3f4f6;
+            border: 1px solid #303740;
+            border-radius: 10px;
+            padding: 7px 11px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .mini-btn:hover {
+            background: #283038;
+            border-color: #fbbf24;
+        }
+
+        /* Main Verification Card */
+        .vault-card {
+            background: linear-gradient(150deg, #16191d, #101215);
+            border: 1px solid #252a30;
+            border-radius: 24px;
+            padding: 36px 34px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 25px 55px rgba(0, 0, 0, 0.85);
+            transition: all 0.35s ease;
+        }
+
+        .vault-card.success-glow {
+            border-color: #10b981;
+            box-shadow: 0 0 45px rgba(16, 185, 129, 0.3);
+        }
+
+        .vault-card.error-glow {
+            border-color: #ef4444;
+            box-shadow: 0 0 45px rgba(239, 68, 68, 0.3);
+            animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(5px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-9px, 0, 0); }
+            40%, 60% { transform: translate3d(9px, 0, 0); }
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .sound-toggle {
+            background: #1b2026;
+            border: 1px solid #2e353e;
+            color: #e5e7eb;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .sound-toggle:hover {
+            border-color: #f59e0b;
+        }
+
+        h2 {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        p.subtitle {
+            font-size: 13px;
+            color: #9ca3af;
+            margin-bottom: 18px;
+        }
+
+        /* Progress Bar for Timer */
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: #1d2228;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            transition: width 1s linear, background 0.3s ease;
+        }
+
+        .progress-fill.danger {
+            background: linear-gradient(90deg, #ef4444, #f87171);
+        }
+
+        .otp-inputs {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .otp-inputs input {
+            width: 56px;
+            height: 62px;
+            background: #1b1f24;
+            border: 1.5px solid #2e353d;
+            border-radius: 14px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: #ffffff;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .otp-inputs input:focus {
+            border-color: #f59e0b;
+            box-shadow: 0 0 16px rgba(245, 158, 11, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .verify-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #090b0d;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .verify-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(245, 158, 11, 0.35);
+        }
+
+        .status-view {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.82); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .icon-circle {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0 16px;
+        }
+
+        .icon-circle.success {
+            background: #10b981;
+            box-shadow: 0 0 32px rgba(16, 185, 129, 0.65);
+        }
+
+        .icon-circle.error {
+            background: #ef4444;
+            box-shadow: 0 0 32px rgba(239, 68, 68, 0.65);
+        }
+
+        .icon-circle svg {
+            width: 34px;
+            height: 34px;
+            stroke: #ffffff;
+            stroke-width: 3.5;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .badge {
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .badge.success {
+            background: rgba(16, 185, 129, 0.16);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .badge.error {
+            background: rgba(239, 68, 68, 0.16);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+
+        .retry-btn {
+            margin-top: 20px;
+            background: transparent;
+            border: 1px solid #30363d;
+            color: #e5e7eb;
+            padding: 9px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .retry-btn:hover {
+            background: #1f2429;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top-Right Screen OTP + Timer Banner -->
+    <div class="screen-otp-banner">
+        <div>
+            <div class="otp-label">Screen OTP</div>
+            <div class="otp-code-display" id="screenOtp">----</div>
+        </div>
+        <div class="timer-pill" id="timerBadge">30s</div>
+        <button class="mini-btn" onclick="autoFillOtp()">Fill</button>
+        <button class="mini-btn" onclick="loadNewOtp(true)">New</button>
+    </div>
+
+    <!-- Main OTP Popup Card -->
+    <div class="vault-card" id="card">
+        <div id="inputSection">
+            <div class="card-top">
+                <h2>OTP Verification</h2>
+                <button class="sound-toggle" id="soundBtn" onclick="toggleSound()">Sound: ON</button>
+            </div>
+            <p class="subtitle">Enter the OTP shown on screen before timer runs out</p>
+
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <div class="otp-inputs">
+                <input type="text" maxlength="1" class="otp-box" autofocus>
+                <input type="text" maxlength="1" class="otp-box">
+                <input type="text" maxlength="1" class="otp-box">
+                <input type="text" maxlength="1" class="otp-box">
+            </div>
+
+            <button class="verify-btn" onclick="verifyOTP()">Verify OTP</button>
+        </div>
+
+        <div class="status-view" id="statusSection">
+            <h2 id="statusTitle">Access Granted</h2>
+            <p class="subtitle" id="statusMsg" style="margin-bottom: 0;">OTP verified successfully.</p>
+
+            <div class="icon-circle success" id="iconCircle"></div>
+            <span class="badge success" id="statusBadge">VERIFIED</span>
+
+            <button class="retry-btn" onclick="resetForm()">New OTP & Try Again</button>
+        </div>
+    </div>
+
+    <script>
+        const inputs = document.querySelectorAll('.otp-box');
+        const card = document.getElementById('card');
+        const timerBadge = document.getElementById('timerBadge');
+        const progressFill = document.getElementById('progressFill');
+        const soundBtn = document.getElementById('soundBtn');
+
+        let latestOtp = '';
+        let totalSeconds = 30;
+        let remainingSeconds = 30;
+        let timerInterval = null;
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = 'sine', delay = 0, gainPeak = 0.14) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+
+                gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(gainPeak, ctx.currentTime + delay + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration + 0.02);
+            } catch (e) {
+                // Ignore audio errors if blocked before user gesture
+            }
+        }
+
+        function playKeySound() {
+            playTone(680, 0.06, 'triangle', 0, 0.08);
+        }
+
+        function playSuccessSound() {
+            playTone(587.33, 0.12, 'sine', 0, 0.15);
+            playTone(783.99, 0.14, 'sine', 0.11, 0.16);
+            playTone(1046.5, 0.28, 'triangle', 0.22, 0.18);
+        }
+
+        function playErrorSound() {
+            playTone(230, 0.18, 'sawtooth', 0, 0.14);
+            playTone(170, 0.24, 'sawtooth', 0.16, 0.14);
+        }
+
+        function playExpireSound() {
+            playTone(440, 0.14, 'sine', 0, 0.12);
+            playTone(330, 0.22, 'sine', 0.14, 0.12);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundBtn.innerText = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+            if (soundEnabled) playKeySound();
+        }
+
+        function startCountdown() {
+            clearInterval(timerInterval);
+            remainingSeconds = totalSeconds;
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                remainingSeconds -= 1;
+                if (remainingSeconds <= 0) {
+                    remainingSeconds = 0;
+                    updateTimerUI();
+                    clearInterval(timerInterval);
+                    playExpireSound();
+                    showResult({
+                        status: 'expired',
+                        title: 'OTP Expired',
+                        message: '30s timer ended. Generating a fresh OTP...'
+                    });
+                    setTimeout(() => {
+                        resetForm();
+                    }, 1800);
+                    return;
+                }
+                updateTimerUI();
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            timerBadge.innerText = `${remainingSeconds}s`;
+            const pct = Math.max(0, (remainingSeconds / totalSeconds) * 100);
+            progressFill.style.width = `${pct}%`;
+
+            if (remainingSeconds <= 8) {
+                timerBadge.classList.add('danger');
+                progressFill.classList.add('danger');
+            } else {
+                timerBadge.classList.remove('danger');
+                progressFill.classList.remove('danger');
+            }
+        }
+
+        async function loadNewOtp(playClick = false) {
+            if (playClick) playKeySound();
+            const res = await fetch('/get-otp');
+            const data = await res.json();
+            latestOtp = data.otp;
+            totalSeconds = data.expires_in || 30;
+            document.getElementById('screenOtp').innerText = latestOtp;
+            startCountdown();
+        }
+
+        function autoFillOtp() {
+            if (!latestOtp) return;
+            playKeySound();
+            latestOtp.split('').forEach((digit, idx) => {
+                if (inputs[idx]) inputs[idx].value = digit;
+            });
+            inputs[inputs.length - 1].focus();
+        }
+
+        inputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                e.target.value = e.target.value.replace(/[^0-9]/g, '');
+                if (e.target.value.length === 1) {
+                    playKeySound();
+                    if (index < inputs.length - 1) {
+                        inputs[index + 1].focus();
+                    }
+                }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                    playKeySound();
+                    inputs[index - 1].focus();
+                }
+                if (e.key === 'Enter') {
+                    verifyOTP();
+                }
+            });
+        });
+
+        async function verifyOTP() {
+            let otpValue = '';
+            inputs.forEach(input => otpValue += input.value);
+
+            if (otpValue.length < 4) {
+                playErrorSound();
+                card.classList.remove('error-glow');
+                void card.offsetWidth;
+                card.classList.add('error-glow');
+                return;
+            }
+
+            const res = await fetch('/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ otp: otpValue })
+            });
+
+            const data = await res.json();
+            if (data.status === 'success') {
+                clearInterval(timerInterval);
+                playSuccessSound();
+            } else {
+                playErrorSound();
+            }
+            showResult(data);
+        }
+
+        function showResult(data) {
+            document.getElementById('inputSection').style.display = 'none';
+            const statusSection = document.getElementById('statusSection');
+            const iconCircle = document.getElementById('iconCircle');
+            const statusBadge = document.getElementById('statusBadge');
+
+            document.getElementById('statusTitle').innerText = data.title;
+            document.getElementById('statusMsg').innerText = data.message;
+
+            card.classList.remove('success-glow', 'error-glow');
+
+            if (data.status === 'success') {
+                card.classList.add('success-glow');
+                iconCircle.className = 'icon-circle success';
+                statusBadge.className = 'badge success';
+                statusBadge.innerText = 'VERIFIED';
+                iconCircle.innerHTML = `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+            } else {
+                card.classList.add('error-glow');
+                iconCircle.className = 'icon-circle error';
+                statusBadge.className = 'badge error';
+                statusBadge.innerText = data.status === 'expired' ? 'EXPIRED' : 'WRONG OTP';
+                iconCircle.innerHTML = `<svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+            }
+
+            statusSection.style.display = 'flex';
+        }
+
+        function resetForm() {
+            card.classList.remove('success-glow', 'error-glow');
+            document.getElementById('statusSection').style.display = 'none';
+            document.getElementById('inputSection').style.display = 'block';
+            inputs.forEach(input => input.value = '');
+            inputs[0].focus();
+            loadNewOtp(false);
+        }
+
+        loadNewOtp(false);
+    </script>
+</body>
+</html>
